@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Agent WebSocket Client</title>
+    <style>
+        body { font-family: system-ui; max-width: 600px; margin: 2rem auto; }
+        #chat { border: 1px solid #ccc; padding: 1rem; height: 300px; overflow-y: auto; margin-bottom: 1rem; }
+        .user-msg { color: blue; margin: 0.5rem 0; }
+        .agent-msg { color: green; margin: 0.5rem 0; }
+        .status-msg { color: orange; font-weight: bold; margin: 0.5rem 0; }
+        .input-group { display: flex; gap: 0.5rem; }
+        input { flex: 1; padding: 0.5rem; }
+        button { padding: 0.5rem 1rem; cursor: pointer; }
+        #admin { margin-top: 2rem; padding: 1rem; background: #f0f0f0; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <h1>AI Voice Support Agent</h1>
+    <p>User ID: <strong>user_123</strong> | Thread: <span id="thread-id"></span></p>
+    
+    <div id="chat"></div>
+    
+    <div class="input-group">
+        <input type="text" id="userInput" placeholder="Type a message (simulates speech-to-text)..." onkeypress="if(event.key === 'Enter') sendMessage()" />
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <div id="admin">
+        <h3>Admin Dashboard (HITL)</h3>
+        <p>If the agent pauses for authorization, click approve to resume the state machine.</p>
+        <button onclick="approveAction()">Approve Pending Action</button>
+        <button onclick="rejectAction()">Reject</button>
+    </div>
+
+    <script>
+        const threadId = "thread_" + Math.floor(Math.random() * 10000);
+        document.getElementById("thread-id").innerText = threadId;
+        
+        const ws = new WebSocket(`ws://localhost:8000/ws/chat/user_123/${threadId}`);
+        const chat = document.getElementById("chat");
+
+        ws.onopen = () => {
+            appendMessage("status-msg", "System: WebSocket connected.");
+        };
+
+        ws.onmessage = async (event) => {
+            if (typeof event.data === "string") {
+                const data = JSON.parse(event.data);
+                if (data.type === "text") {
+                    appendMessage("agent-msg", `Agent: ${data.message}`);
+                } else if (data.type === "status") {
+                    appendMessage("status-msg", `System: ${data.message}`);
+                }
+            } else {
+                // Audio Blob received
+                const blob = new Blob([event.data], { type: 'audio/mp3' });
+                const url = URL.createObjectURL(blob);
+                const audio = new Audio(url);
+                audio.play();
+            }
+        };
+
+        function sendMessage() {
+            const input = document.getElementById("userInput");
+            if (!input.value.trim()) return;
+            
+            ws.send(input.value);
+            appendMessage("user-msg", `You: ${input.value}`);
+            input.value = "";
+        }
+
+        function appendMessage(className, text) {
+            const div = document.createElement("div");
+            div.className = className;
+            div.innerText = text;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function approveAction() {
+            const res = await fetch(`http://localhost:8000/approve/${threadId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ approved: true })
+            });
+            const data = await res.json();
+            appendMessage("status-msg", "System: Action Approved via API.");
+        }
+
+        async function rejectAction() {
+            const res = await fetch(`http://localhost:8000/approve/${threadId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ approved: false })
+            });
+            const data = await res.json();
+            appendMessage("status-msg", "System: Action Rejected via API.");
+        }
+    </script>
+</body>
+</html>

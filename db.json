@@ -1,0 +1,16 @@
+{
+  "users": {
+    "user_123": {
+      "name": "Alice Smith",
+      "device": "Router X100",
+      "status": "Online",
+      "recent_errors": ["Error 404: Device disconnected at 10:00 AM"]
+    },
+    "user_456": {
+      "name": "Bob Jones",
+      "device": "Server Alpha",
+      "status": "Offline",
+      "recent_errors": ["Error 500: High CPU Usage", "Critical: Connection Refused"]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+websockets
+langgraph
+langchain
+langchain-core
+langchain-google-genai
+edge-tts
+pydantic
